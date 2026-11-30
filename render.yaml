@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: matrilab-fyb
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python serve.py
+    healthCheckPath: /login
+    numInstances: 1
+    autoDeployTrigger: off
+    disk:
+      name: matrilab-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: MATRILAB_HOST
+        value: 0.0.0.0
+      - key: MATRILAB_PORT
+        value: "10000"
+      - key: MATRILAB_DB
+        value: /var/data/matrilab.sqlite
+      - key: MATRILAB_HTTPS
+        value: "1"
+      - key: MATRILAB_SECRET
+        generateValue: true

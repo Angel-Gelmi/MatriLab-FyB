@@ -166,7 +166,7 @@ def test_opcion_publicada_no_se_edita_individualmente(env):
     with c.session_transaction() as s: s.update(user_id=3,role='admin',name='Admin',csrf='test')
     data={'csrf':'test','period':'2026-I','code':'C2','course':'Biología','series':'200','group_name':'G1','teacher':'Otro docente','lab':'Lab','room':'Aula','day':'1','start':'08:30','end':'10:00','mode':'Presencial','capacity':'1','publish':'on'}
     response=c.post('/admin/opcion/3',data=data,follow_redirects=True)
-    assert 'oferta publicada' in response.get_data(as_text=True).lower()
+    assert 'oferta se publica completa' in response.get_data(as_text=True).lower()
 
 
 def test_matricula_confirmada_no_permite_agregar_fuera_de_rectificacion(env):

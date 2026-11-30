@@ -84,10 +84,10 @@ def test_modulos_filtros_y_paginacion_sin_perder_bloques(admin):
         for i in range(25):
             c.execute("INSERT INTO options(period,code,course,series,group_name,teacher,lab,room,day,start,end,mode,capacity,published) SELECT period,?, ?,series,group_name,teacher,lab,room,day,start,end,mode,capacity,published FROM options WHERE id=2",(f'X{i}',f'Extra {i:02}'))
     page=admin.get('/admin?view=oferta&day=3&lab=Otro+laboratorio').get_data(as_text=True)
-    assert '1 grupo encontrado' in page and 'C1' in page
+    assert '1 horario' in page and 'C1' in page
     page=admin.get('/admin?view=oferta&page=2').get_data(as_text=True)
     assert 'Página 2 de 2' in page
-    assert '27 grupos encontrados' in page
+    assert '27 horarios' in page
     assert admin.get('/admin?view=inexistente').status_code==404
 
 
@@ -135,12 +135,12 @@ def test_publicacion_no_inventa_horas_del_excel(admin):
         assert mod.db().execute('SELECT count(*) FROM options WHERE published=1').fetchone()[0]==0
 
 
-def test_oferta_publicada_sigue_inmutable(admin):
+def test_oferta_publicada_admite_borradores_y_rechaza_cruces(admin):
     admin.post('/admin/publicar',data={'csrf':'test','confirm':'si'})
     response=admin.post('/admin/nueva',data={'csrf':'test','confirm':'si'},follow_redirects=True)
-    assert 'publicada' in response.get_data(as_text=True).lower()
+    assert 'Revisar horario de laboratorio' in response.get_data(as_text=True)
     data={'csrf':'test','period':'2026-I','code':'C1','course':'Curso','series':'200','group_name':'G1','teacher':'Docente','lab':'Lab','room':'Aula','day':'1','start':'08:00','end':'11:00','mode':'Presencial','capacity':'2'}
-    assert 'publicada' in admin.post('/admin/opcion/1',data=data,follow_redirects=True).get_data(as_text=True).lower()
+    assert 'Conflicto' in admin.post('/admin/opcion/1',data=data,follow_redirects=True).get_data(as_text=True)
     with mod.app.app_context(): assert mod.db().execute('SELECT end FROM options WHERE id=1').fetchone()[0]=='10:00'
 
 

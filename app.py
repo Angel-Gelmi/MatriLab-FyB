@@ -423,7 +423,7 @@ def validate_publication(c,period):
 def publication_preview():
     c=db();c.execute('BEGIN')
     try:
-        if offer_locked(config()['period']):
+        if offer_locked(config()['period']) and not c.execute('SELECT 1 FROM options WHERE period=? AND published=0',(config()['period'],)).fetchone():
             return render_template('publication_preview.html',rows=[],blockmap={},error=None,published=True)
         rows=c.execute('SELECT * FROM options WHERE period=? ORDER BY course,day,start',(config()['period'],)).fetchall()
         grouped={o['id']:blocks(o) for o in rows}
@@ -446,10 +446,11 @@ def publish_offer():
     try:
         period=config()['period']
         if request.form.get('confirm')!='si': raise ValueError('Confirma que revisaste la oferta antes de publicar.')
-        if offer_locked(period): raise ValueError('La oferta ya está publicada y no se puede modificar.')
+        if not c.execute('SELECT 1 FROM options WHERE period=? AND published=0',(period,)).fetchone():
+            raise ValueError('No hay borradores pendientes de publicación.')
         validate_publication(c,period)
         c.execute("UPDATE options SET published=1,capacity=15,group_name=CASE WHEN trim(group_name)='' THEN 'Horario ' || id ELSE group_name END WHERE period=?",(period,))
-        c.execute('INSERT INTO published_offers(period,published_at) VALUES(?,?)',(period,stamp(now())))
+        c.execute('INSERT INTO published_offers(period,published_at) VALUES(?,?) ON CONFLICT(period) DO UPDATE SET published_at=excluded.published_at',(period,stamp(now())))
         c.commit(); flash('Oferta publicada. Ahora puedes programar la inscripción.','success')
         return redirect(url_for('admin',view='periodos',paso='programar'))
     except ValueError as error:
@@ -513,8 +514,8 @@ def import_review(token):
 def edit_option(oid):
     c=db(); o=c.execute('SELECT * FROM options WHERE id=?',(oid,)).fetchone()
     if not o: abort(404)
-    if request.method=='GET' and offer_locked(o['period']):
-        flash('La oferta publicada no se puede modificar.','error'); return redirect(url_for('admin',view='oferta'))
+    if request.method=='GET' and c.execute("SELECT 1 FROM selections WHERE option_id=? AND status IN ('reserved','confirmed')",(oid,)).fetchone():
+        flash('Este horario tiene reservas o matrículas activas y no se puede editar. Puedes agregar otro horario.','error'); return redirect(url_for('admin',view='oferta'))
     if request.method=='POST':
         try:
             series=o['series']; day=int(request.form['day']); capacity=15; start=o['start']; end=o['end']; period=request.form['period'].strip(); code=request.form['code'].strip().upper(); course=request.form['course'].strip(); group=o['group_name'] or f"Horario {oid}"; teacher=request.form['teacher'].strip() or 'Por asignar'; lab=request.form['lab'].strip(); room=request.form['room'].strip(); mode=request.form['mode']
@@ -525,7 +526,10 @@ def edit_option(oid):
                 raise ValueError('Completa los datos del curso y su ubicación.')
             c.execute('BEGIN IMMEDIATE'); o=c.execute('SELECT * FROM options WHERE id=?',(oid,)).fetchone()
             if not o: raise ValueError('La opción ya no existe.')
-            if offer_locked(o['period']) or offer_locked(period): raise ValueError('La oferta publicada no se puede modificar; si tiene reservas o matrículas se preservan.')
+            if o['period'] != config()['period'] or period != o['period']:
+                raise ValueError('Edita horarios del semestre actual sin cambiar su semestre.')
+            if c.execute("SELECT 1 FROM selections WHERE option_id=? AND status IN ('reserved','confirmed')",(oid,)).fetchone():
+                raise ValueError('Este horario tiene reservas o matrículas activas y no se puede editar. Puedes agregar otro horario.')
             if request.form.get('publish'): raise ValueError('La oferta se publica completa desde Administración.')
             raw=o['raw'] or ''
             if 'Horario original:' not in raw:
@@ -536,7 +540,10 @@ def edit_option(oid):
             problems=publication_issues(c,candidates,{r['id']:blocks(r) for r in candidates})[oid]
             collisions=[p for p in problems if 'Conflicto' in p or 'se cruzan' in p]
             if collisions: raise ValueError(' '.join(collisions))
-            c.commit(); flash('Horario guardado.','success'); return redirect(url_for('admin',view='oferta'))
+            c.execute('UPDATE options SET published=0 WHERE id=?',(oid,))
+            c.commit(); flash('Horario guardado como borrador. Revisa y publica los cambios para que los estudiantes puedan seleccionarlo.','success')
+            if problems: flash('Pendiente de revisión: '+' '.join(problems),'warning')
+            return redirect(url_for('admin',view='oferta'))
         except (ValueError,KeyError) as e:
             if c.in_transaction: c.rollback()
             flash(str(e),'error')
@@ -549,7 +556,6 @@ def edit_option(oid):
 def new_option():
     c=db(); c.execute('BEGIN IMMEDIATE')
     try:
-        if offer_locked(config()['period']): raise ValueError('La oferta publicada no admite horarios nuevos.')
         cur=c.execute("INSERT INTO options(period,code,course,series,group_name,teacher,lab,room,day,start,end,mode,capacity,published) VALUES(?,'','',0,'','','','',1,'','','Presencial',15,0)",(config()['period'],)); c.commit(); return redirect(url_for('edit_option',oid=cur.lastrowid))
     except ValueError as error:
         c.rollback(); flash(str(error),'error'); return redirect(url_for('admin',view='oferta'))
@@ -607,7 +613,7 @@ def discard_option(oid):
     try:
         option=c.execute('SELECT * FROM options WHERE id=?',(oid,)).fetchone()
         if not option: raise ValueError('La opción ya no existe.')
-        if offer_locked(option['period']): raise ValueError('La oferta publicada no se puede modificar.')
+        if option['published']: raise ValueError('Un horario publicado no se puede descartar.')
         if c.execute('SELECT 1 FROM selections WHERE option_id=? LIMIT 1',(oid,)).fetchone(): raise ValueError('La opción tiene historial y no se puede descartar.')
         c.execute('DELETE FROM option_blocks WHERE option_id=?',(oid,))
         c.execute('DELETE FROM options WHERE id=?',(oid,)); c.commit()
