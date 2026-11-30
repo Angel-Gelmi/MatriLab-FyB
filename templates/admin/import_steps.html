@@ -1,0 +1,11 @@
+{% set current_step = 'programar' if view|default('')=='periodos' else ('publicar' if request.args.get('paso')=='publicar' else ('validar' if request.endpoint=='publication_preview' else ('revisar' if view|default('')=='oferta' else 'archivo'))) %}
+<nav aria-label="Pasos para publicar horarios" class="import-workflow">
+{% for key,label,href in [
+('archivo','1. Seleccionar Excel',url_for('admin',view='importacion')),
+('revisar','2. Revisar borradores',url_for('admin',view='oferta',display='table')),
+('validar','3. Validar oferta',url_for('publication_preview')),
+('publicar','4. Publicar',url_for('publication_preview',paso='publicar')),
+('programar','5. Programar inscripción',url_for('admin',view='periodos',paso='programar'))] %}
+<a href="{{ href }}" {% if current_step==key %}aria-current="step"{% endif %}>{{ label }}</a>
+{% endfor %}
+</nav>

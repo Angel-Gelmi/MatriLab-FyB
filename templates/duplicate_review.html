@@ -1,0 +1,18 @@
+{% if duplicates and not offer_locked %}
+<section aria-label="Posibles duplicados">
+<h2>Posibles duplicados</h2>
+<p>Compara ambos orígenes. Puedes corregir o descartar un borrador, o confirmar expresamente que son opciones distintas.</p>
+{% for pair in duplicates %}
+<article>
+<h3>{{ pair.course }} · {{ pair.group }}</h3>
+{% for oid in [pair.first,pair.second] %}
+<p><a href="{{ url_for('edit_option',oid=oid) }}">Revisar opción {{ oid }}</a></p>
+{% for b in blockmap[oid] %}<p>{{ b.origin or 'Registro manual' }} · {{ days[b.day] }} {{ b.start }}–{{ b.end }}</p><pre>{{ b.raw or '' }}</pre>{% endfor %}
+{% endfor %}
+{% if pair.reviewed %}<p>Confirmadas como distintas. Si cambian sus datos se requerirá otra revisión.</p>{% else %}
+<form method="post" action="{{ url_for('review_duplicate') }}" class="stack">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="fingerprint" value="{{ pair.fingerprint }}">
+<label class="check"><input type="checkbox" name="distinct" value="si" required> Revisé ambos orígenes; son opciones distintas.</label><button>Registrar revisión</button>
+</form>{% endif %}
+</article>{% endfor %}
+</section>{% endif %}

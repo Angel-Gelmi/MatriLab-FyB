@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Confirmar operación{% endblock %}
+{% block content %}
+<section>
+  <h1>Confirmar operación</h1>
+  <p>{{ description }}</p>
+  <p>La disponibilidad y los horarios se comprobarán de nuevo al confirmar.</p>
+  <form method="post" action="{{ action }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="confirm" value="si">
+    <input type="hidden" name="serie" value="{{ serie }}">
+    <button class="primary">Confirmar</button>
+    <a href="{{ url_for('student') }}">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Confirmar eliminación de horarios</h1>
+<p>{{ 'Se eliminará' if options|length==1 else 'Se eliminarán' }} <strong>{{ options|length }} {{ 'horario' if options|length==1 else 'horarios' }} en borrador</strong> del semestre {{ period }}, junto con todos sus bloques. Esta acción no se puede deshacer desde la web.</p>
+<div class="table-wrap"><table><thead><tr><th>Curso</th><th>Grupo</th><th>Origen</th></tr></thead><tbody>{% for o in options %}<tr><td>{{ o.code or 'Sin código' }} · {{ o.course or 'Curso pendiente' }}</td><td>{{ o.group_name or 'Pendiente' }}</td><td>{{ o.origin or 'Registro manual' }}</td></tr>{% endfor %}</tbody></table></div>
+<form method="post" action="{{ url_for('delete_options') }}" class="stack">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="period" value="{{ period }}"><input type="hidden" name="ids" value="{{ ids }}">
+<button name="confirm" value="si">Confirmar eliminación de {{ options|length }} {{ 'horario' if options|length==1 else 'horarios' }}</button>
+<a href="{{ url_for('admin',view='oferta') }}">Cancelar y conservar los horarios</a>
+</form>
+{% endblock %}

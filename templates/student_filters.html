@@ -1,0 +1,7 @@
+<div class="schedule-filters" data-student-panel="contenido oferta">
+<label>Buscar curso o docente<input type="search" id="schedule-search" placeholder="Código, curso o docente"></label>
+<label>Modalidad<select id="schedule-mode"><option value="">Todas</option><option>Presencial</option><option>Virtual</option></select></label>
+<label>Día<select id="schedule-day"><option value="">Todos</option>{% for day in range(1,8) %}<option value="{{ day }}">{{ days[day] }}</option>{% endfor %}</select></label>
+<label>Estado<select id="schedule-state"><option value="">Todos</option><option value="available">Disponibles</option><option value="few">Pocas vacantes (1–4)</option><option value="selected">En mi selección</option><option value="blocked">No compatibles</option></select></label>
+<button type="button" id="schedule-clear">Limpiar filtros</button>
+</div>

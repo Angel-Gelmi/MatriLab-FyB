@@ -1,5 +1,7 @@
 # Especificación funcional: MatriLab-FyB
 
+**Cambio técnico autorizado el 30/11/2026:** integrar programación orientada a objetos en las operaciones reales de la web conservando interfaz, datos y reglas funcionales. Alcance y criterios en [oop-refactor.md](oop-refactor.md).
+
 **Creado**: 2026-11-27  
 **Estado**: Borrador revisado; quedan puntos para análisis posterior  
 **Alcance**: aplicación web para la matrícula en laboratorios de cursos de Farmacia y Bioquímica.
@@ -18,6 +20,7 @@
 - Q: ¿Debe cambiar el estudiante su contraseña inicial? → A: No es obligatorio; puede cambiarla cuando lo decida.
 - Q: ¿Cómo recupera el acceso un estudiante que olvidó su contraseña? → A: Solicita ayuda a Administración, que restablece la contraseña.
 - Q: ¿Qué contraseña recibe el estudiante cuando Administración la restablece? → A: Su código universitario; después puede cambiarla voluntariamente.
+- Q: ¿Cómo se verifica la identidad antes del restablecimiento? → A: Administración revisa presencialmente el documento de identidad del estudiante y confirma que realizó esa verificación.
 - Q: ¿Qué ocurre si algunas filas del Excel de estudiantes contienen errores? → A: Se registran las filas válidas y se informan las filas con errores para su corrección.
 - Q: ¿Qué ocurre con los datos al empezar un semestre nuevo? → A: Se reemplazan los horarios y matrículas del semestre anterior por los del nuevo; las cuentas se conservan según la aclaración posterior.
 - Q: ¿Se eliminan las matrículas del semestre anterior al preparar el nuevo? → A: Sí, se eliminan y dejan de estar disponibles para consulta o generación de reportes.
@@ -117,7 +120,7 @@ Administración y Estudiante acceden con cuentas distintas. Administración conf
 11. Administración puede generar cuando lo necesite, incluso durante la matrícula, un Excel ordenado por curso y grupo con la lista de estudiantes matriculados debajo de cada grupo. Cada estudiante figura con apellidos, nombres y código universitario, sin celular; se excluyen reservas pendientes o vencidas.
 12. Administración puede generar un Excel para registrar estudiantes que incluya los campos apellidos, nombres, código universitario y celular.
 13. Si el Excel de estudiantes contiene filas inválidas, se crean las cuentas nuevas válidas y se identifican las filas con errores para que Administración las corrija; las contraseñas de cuentas existentes se conservan.
-14. Antes de restablecer una contraseña, Administración debe verificar la identidad del solicitante mediante un procedimiento institucional autorizado; si no puede verificarla, no realiza el restablecimiento.
+14. Antes de restablecer una contraseña, Administración verifica presencialmente el documento de identidad del solicitante y confirma la verificación; si no puede verificarla, no realiza el restablecimiento.
 15. La copia protegida que contiene las matrículas eliminadas se conserva durante siete días desde el cambio de semestre y se elimina después, sin depender del ingreso de un usuario. La recuperación se prueba con datos ficticios y evita volver a exponer matrículas eliminadas en consultas y reportes ordinarios.
 
 ### Historia 6 — Interfaz accesible y segura (P1)
@@ -162,7 +165,7 @@ Un estudiante o administrativo utiliza la aplicación en español desde una comp
 - **FR-001b**: La carga debe registrar las filas nuevas válidas e identificar para corrección las filas con datos inválidos, incompletos o códigos repetidos, sin crear cuentas duplicadas. Al volver a cargar, debe conservar las contraseñas existentes. Las contraseñas deben almacenarse mediante hash seguro y el acceso a datos personales debe limitarse según rol y titularidad.
 - **FR-001c**: El estudiante autenticado puede cambiar voluntariamente su contraseña; el sistema no exige cambiarla en el primer ingreso.
 - **FR-001d**: Administración debe poder restablecer la contraseña de un estudiante que solicita recuperar el acceso a su código universitario; esta función no estará disponible para otros estudiantes y el estudiante podrá cambiar la contraseña después.
-- **FR-001f**: Antes de restablecer una contraseña, Administración debe verificar la identidad del solicitante mediante un procedimiento institucional autorizado; si no puede verificarla, debe rechazar la solicitud.
+- **FR-001f**: Antes de restablecer una contraseña, Administración debe verificar presencialmente el documento de identidad del solicitante y confirmar que realizó la verificación; si no puede verificarla, debe rechazar la solicitud.
 - **FR-002**: Debe permitir a Administración definir y consultar las fechas de inicio y fin de matrícula y rectificación, rechazando intervalos inválidos.
 - **FR-002a**: Al preparar el nuevo semestre, el sistema debe reemplazar los horarios del semestre anterior y eliminar sus matrículas, que dejarán de estar disponibles para consulta y reportes, conservando las cuentas y contraseñas de estudiantes.
 - **FR-003**: Debe aceptar un Excel `.xlsx` de horarios establecidos con varias hojas y celdas combinadas, y extraer los bloques, días, horas y datos disponibles.
@@ -242,3 +245,18 @@ Un estudiante o administrativo utiliza la aplicación en español desde una comp
 - Los avisos de WhatsApp no forman parte de una integración aprobada para esta especificación.
 - El número de celular puede servir para comunicaciones futuras; su registro no autoriza por sí solo el envío por WhatsApp ni define proveedor o consentimiento.
 - El enlace de conversación facilitado no pudo leerse mediante la herramienta disponible; se usaron el historial visible y las reglas suministradas directamente.
+
+
+## Cambio posterior confirmado: oferta sin series
+
+Ver [oferta completa y cupo fijo de 15](change-offer-all-courses.md). Esta decision sustituye el filtro por series y el cupo configurable; las horas se conservan del Excel sin campos manuales.
+
+
+## Rediseño de interfaz autorizado
+
+El alcance, criterios UI-01 a UI-08, adaptaciones al sistema y tareas están en [frontend-redesign.md](frontend-redesign.md). Se mantienen las reglas de negocio vigentes y la ausencia de series.
+
+
+## Mejoras administrativas aprobadas
+
+Ver [decisiones, plan y tareas ADM-01 a ADM-05](admin-improvements.md). Sustituyen las horas de solo lectura y el reporte sin celulares.

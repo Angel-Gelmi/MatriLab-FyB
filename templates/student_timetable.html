@@ -1,0 +1,29 @@
+<p id="schedule-results" role="status"></p>
+<p class="help">En pantallas pequeñas, desliza el horario horizontalmente para consultar todos los días.</p>
+<div id="course-list">
+{% for table in timetables %}
+<section class="timetable-room"><h3>{{ table.lab }}{% if table.room %} · {% if not table.room.lower().startswith('aula') %}Aula {% endif %}{{ table.room }}{% endif %} · {{ table.mode }}</h3>
+<div class="timetable-scroll" tabindex="0" aria-label="Horario de {{ table.lab }} {{ table.room }}">
+<div class="timetable-grid" style="grid-template-columns:48px repeat({{ 7*table.lanes }},minmax(var(--day-width,140px),1fr));grid-template-rows:34px {{ table.compact_heights }}">
+<div class="timetable-heading" style="grid-column:1;grid-row:1">Hora</div>
+{% for day in range(1,8) %}<div class="timetable-heading" style="grid-column:{{ 2+(day-1)*table.lanes }} / span {{ table.lanes }};grid-row:1">{{ days[day] }}</div>{% endfor %}
+{% for tick in table.ticks %}{% set row=loop.index+1 %}<div class="timetable-time" style="grid-column:1;grid-row:{{ row }}">{{ tick }}</div>{% for day in range(1,8) %}<div class="timetable-empty" style="grid-column:{{ 2+(day-1)*table.lanes }} / span {{ table.lanes }};grid-row:{{ row }}" aria-hidden="true"></div>{% endfor %}{% endfor %}
+{% for item in table['items'] %}{% set o=item.option %}{% set b=item.block %}{% set own=selected.get(o.id) %}
+<form method="post" action="{{ url_for('add',oid=o.id) }}" class="timetable-cell {{ 'chosen' if own }} {{ 'few-places' if not own and o.available < 5 }}" data-course-code="{{ o.code }}" data-can-add="{{ 0 if own or o.id in conflicts or not (open_enroll or open_change) else 1 }}" data-conflict="{{ 1 if o.id in conflicts and not own else 0 }}" data-search-item data-mode="{{ b.mode }}" data-day="{{ b.day }}" data-capacity="{{ o.capacity }}" style="grid-column:{{ item.column }};grid-row:{{ item.row }} / span {{ item.span }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button type="button" class="course-block" aria-label="Agregar {{ o.course }}, {{ days[b.day] }} {{ b.start }} a {{ b.end }}, {{ table.lab }}, aula {{ table.room }}">
+<span class="code">{{ o.code }}</span><strong title="{{ o.course }}">{{ o.course }}</strong><span class="block-time">{{ b.start }}–{{ b.end }}</span><span class="block-teacher">{{ b.teacher or 'Por asignar' }}</span><span class="block-place">{{ table.lab }} · {{ table.room }}</span>
+{% if own %}<b>{{ 'En mi selección' if own=='reserved' else 'Matriculado' }}</b>{% else %}<b>{{ o.available }} {{ 'vacante' if o.available==1 else 'vacantes' }}</b>{% if o.id in conflicts %}<span class="block-detail-only">{{ conflicts[o.id].message }}</span><span class="block-status">Cruce de horario</span>{% elif not (open_enroll or open_change) %}<span class="block-status">Inscripción cerrada</span>{% else %}<span class="block-detail-only">+ Agregar</span>{% endif %}{% endif %}
+</button><span class="block-mode" hidden>{{ b.mode }}</span></form>
+{% endfor %}</div></div></section>
+{% else %}<div class="empty">{% if not offer_published %}Administración todavía no ha publicado los horarios.{% else %}No hay horarios con vacantes disponibles.{% endif %}</div>{% endfor %}
+{% for oid, conflict in conflicts.items() if oid not in selected %}{% if conflict.alternatives %}<details><summary>Alternativas disponibles y compatibles para el horario #{{ oid }}</summary><p>{{ conflict.message }}</p>{% for alt in conflict.alternatives %}<form method="post" action="{{ url_for('add',oid=alt.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button {% if not (open_enroll or open_change) %}disabled{% endif %}>Elegir alternativa: {{ alt.course }} · {{ days[alt.day] }} {{ alt.start }}–{{ alt.end }} · {{ alt.available }} {{ 'vacante' if alt.available==1 else 'vacantes' }}</button></form>{% endfor %}</details>{% endif %}{% endfor %}
+
+</div>
+<p class="schedule-legend"><span>● Disponible</span><span>◐ Pocas vacantes: 1–4</span><span>✓ En mi selección</span></p>
+<dialog id="course-detail" aria-labelledby="course-detail-title">
+<div class="section-head"><h2 id="course-detail-title">Detalle del curso</h2><button type="button" data-close-detail aria-label="Cerrar detalle">×</button></div>
+<div id="course-detail-content"></div>
+<p class="help">La disponibilidad y los cruces se verifican al agregar. La reserva queda pendiente hasta confirmar la matrícula.</p>
+<div class="actions"><button type="button" data-close-detail>Cerrar</button><button type="button" class="primary" id="course-detail-add">Agregar a mi selección</button></div>
+</dialog>

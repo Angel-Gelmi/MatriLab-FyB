@@ -1,0 +1,11 @@
+<p>Vista previa del Excel en la web. Cada bloque es una opción independiente. Pulsa un horario para revisar sus datos antes de publicar.</p>
+{% if unplaced %}<p class="notice warning">{{ unplaced }} {{ 'horario no tiene' if unplaced==1 else 'horarios no tienen' }} un día y un intervalo de horas válidos para aparecer en el horario. Revisa sus avisos en la vista Tabla.</p>{% endif %}
+{% for table in timetables %}<section class="timetable-room"><h3>{{ table.lab }} · {{ table.room }} · {{ table.mode }}</h3><div class="timetable-scroll" tabindex="0" aria-label="Vista previa de {{ table.lab }} {{ table.room }}"><div class="timetable-grid" style="grid-template-columns:64px repeat({{ 7*table.lanes }},minmax(150px,1fr));grid-template-rows:44px {{ table.heights }}">
+<div class="timetable-heading" style="grid-column:1;grid-row:1">Hora</div>
+{% for day in range(1,8) %}<div class="timetable-heading" style="grid-column:{{ 2+(day-1)*table.lanes }} / span {{ table.lanes }};grid-row:1">{{ days[day] }}</div>{% endfor %}
+{% for tick in table.ticks %}{% set row=loop.index+1 %}<div class="timetable-time" style="grid-column:1;grid-row:{{ row }}">{{ tick }}</div>{% for day in range(1,8) %}<div class="timetable-empty" style="grid-column:{{ 2+(day-1)*table.lanes }} / span {{ table.lanes }};grid-row:{{ row }}" aria-hidden="true"></div>{% endfor %}{% endfor %}
+{% for item in table['items'] %}{% set o=item.option %}{% set b=item.block %}<div class="timetable-cell" style="grid-column:{{ item.column }};grid-row:{{ item.row }} / span {{ item.span }}">
+{% if not offer_locked %}<a class="course-block" href="{{ url_for('edit_option',oid=o.id) }}">{% else %}<div class="course-block">{% endif %}
+<span>{{ o.code or 'Código pendiente' }}</span><strong>{{ o.course or 'Curso pendiente' }}</strong><span>{{ b.start }}–{{ b.end }}</span><span>Docente: {{ b.teacher or 'Por asignar' }}</span><b>15 cupos</b><span>{{ o.issues|length }} {{ 'observación' if o.issues|length==1 else 'observaciones' }}{% if not offer_locked %} · Revisar{% endif %}</span>
+{% if not offer_locked %}</a>{% else %}</div>{% endif %}</div>{% endfor %}
+</div></div></section>{% else %}<p>No hay horarios que se puedan mostrar con estos filtros.</p>{% endfor %}

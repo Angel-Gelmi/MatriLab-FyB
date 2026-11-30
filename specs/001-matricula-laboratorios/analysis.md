@@ -1,5 +1,7 @@
 # Análisis de coherencia — MatriLab-FyB
 
+> Documento histórico. El trabajo vigente está en [002-matricula-web](../002-matricula-web/spec.md), incluida la [oferta sin series](../002-matricula-web/change-offer-all-courses.md) y el [rediseño de interfaz](../002-matricula-web/frontend-redesign.md).
+
 Fecha: 2026-11-27. Alcance: constitución propuesta, especificación, plan y tareas.
 Este análisis documental no certifica la aplicación ni reemplaza las pruebas.
 

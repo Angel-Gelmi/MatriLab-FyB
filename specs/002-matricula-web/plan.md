@@ -1,7 +1,19 @@
 # Plan técnico: MatriLab-FyB
 
+## Refactorización POO autorizada el 30 de noviembre de 2026
+
+El [plan de refactorización orientada a objetos](oop-refactor.md) conserva el comportamiento y el esquema actual, e integra entidades, repositorios ABC, servicios de matrícula e importadores polimórficos en las rutas existentes. Sustituye la organización funcional de esas responsabilidades sin cambiar las decisiones de producto.
+
 **Funcionalidad**: `002-matricula-web` | **Fecha**: 2026-11-27 | **Especificación**: [spec.md](spec.md)  
-**Rama**: el identificador es `002-matricula-web`; el directorio actual no es un repositorio Git, por lo que no existe una rama Git verificada.
+**Rama**: funcionalidad `002-matricula-web`; repositorio Git existente, rama verificada `main`, remoto `Angel-Gelmi/MatriLab-FyB`.
+
+## Ajuste de implementación verificado — 2026-11-28
+
+Se conserva el esquema que usa la aplicación y se amplía mediante `matrilab/db/runtime.py` y `runtime_schema.sql`. La migración es incremental, versionada, transaccional y precedida por una copia protegida. Conserva cuentas, hashes, oferta y matrículas compatibles; rechaza duplicados, sobrecupo y reservas sin carrito válido sin descartar registros. `schema.sql` y `migrations.py` contienen un esquema alternativo experimental: sus pruebas no constituyen evidencia del esquema ejecutado por la web.
+
+Las rutas siguen en `app.py`, con servicios separados de importación de estudiantes, validación XLSX, duplicados, expiración, reportes, transición y copias. La extracción restante de rutas es una tarea de organización, no una función de usuario ya terminada. Los nombres de archivos previstos más abajo son una guía; la evidencia actual y las ubicaciones reales están en `implementation-notes.md`.
+
+El arranque `serve.py` usa Waitress e inicia el mantenimiento periódico; el script opcional de inicio de sesión de Windows está preparado, pero no se ha instalado una tarea del sistema ni desplegado HTTPS. Las diferencias del apartado «Proyecto existente» describen el diagnóstico inicial, no el estado actual.
 
 ## Resumen
 
@@ -56,7 +68,7 @@ Los nombres concretos son guía para Tasks; no requieren una reescritura complet
 ## Diseño de implementación
 
 1. **Base y migración**: versionar esquema; separar estudiantes, cuentas, períodos, cursos, laboratorios, opciones y múltiples bloques. Migrar datos compatibles sin cambiar su significado, con validación y restauración probada; importaciones dudosas quedan para revisión.
-2. **Acceso**: cuentas por rol, contraseñas con hash seguro, cookies `HttpOnly`/`SameSite` y `Secure` bajo HTTPS, CSRF en cambios y clave estable fuera del código. El estudiante puede cambiar su contraseña; Administración verifica identidad conforme a un procedimiento institucional autorizado antes de restablecerla al código; sin verificación no hay restablecimiento. Proteger datos y registros de auditoría. El código como contraseña inicial es predecible: aplicar límites de intentos y controles operativos, y dejar el riesgo explícito sin imponer un cambio de contraseña obligatorio contrario a la decisión del usuario.
+2. **Acceso**: cuentas por rol, contraseñas con hash seguro, cookies `HttpOnly`/`SameSite` y `Secure` bajo HTTPS, CSRF en cambios y clave estable fuera del código. El estudiante puede cambiar su contraseña; Administración verifica presencialmente el documento de identidad y confirma la verificación antes de restablecerla al código; sin verificación no hay restablecimiento. Proteger datos y registros de auditoría. El código como contraseña inicial es predecible: aplicar límites de intentos y controles operativos, y dejar el riesgo explícito sin imponer un cambio de contraseña obligatorio contrario a la decisión del usuario.
 3. **Períodos y oferta**: Administración prepara período y ventanas con validación; importa y corrige datos, establece cupos y decide qué bloques conforman cada opción. Validar duplicados y conflictos de aula/docente conocidos. Publicar la oferta completa solo cuando esté revisada; después impedir alta o edición de horarios en ella, incluso sin matrículas.
 4. **Excel de horarios**: detectar hojas, cabeceras, días, filas de horas y rangos combinados; conservar texto original, hoja y coordenadas; separar campo reconocido de incierto; permitir modalidad virtual y docente pendiente. Señalar al menos coincidencias por semestre, código de curso, grupo, día e intervalo; Administración corrige, descarta o confirma opciones distintas antes de publicar. El ejemplo de otra carrera se usa exclusivamente en pruebas, no se publica como oferta real. No inventar valores ni unir bloques por coincidencia de texto. Limitar tamaño y contenido de cargas y escribir datos exportados como texto literal para evitar fórmulas no deseadas.
 5. **Excel de estudiantes**: generar plantilla con apellidos, nombres, código y celular; cargar filas válidas, informar cada error y código repetido. Crear nuevas cuentas con contraseña inicial igual al código; no reemplazar contraseñas existentes. Restringir celulares a Administración y su titular.
@@ -83,3 +95,18 @@ La arquitectura mantiene los doce principios como objetivos; la implementación 
 ## Complejidad y límites
 
 Sin capas o servicios externos obligatorios innecesarios. La limpieza periódica es necesaria para materializar el vencimiento sin acceso del estudiante; el cálculo de vigencia en cada lectura protege la disponibilidad si esa tarea se retrasa. La capacidad y seguridad de una instalación real requieren pruebas y configuración del entorno; el plan no constituye un despliegue.
+
+
+## Cambio posterior confirmado: oferta sin series
+
+Ver [oferta completa y cupo fijo de 15](change-offer-all-courses.md). Esta decision sustituye el filtro por series y el cupo configurable; las horas se conservan del Excel sin campos manuales.
+
+
+## Rediseño de interfaz autorizado
+
+El alcance, criterios UI-01 a UI-08, adaptaciones al sistema y tareas están en [frontend-redesign.md](frontend-redesign.md). Se mantienen las reglas de negocio vigentes y la ausencia de series.
+
+
+## Mejoras administrativas aprobadas
+
+Ver [decisiones, plan y tareas ADM-01 a ADM-05](admin-improvements.md). Sustituyen las horas de solo lectura y el reporte sin celulares.

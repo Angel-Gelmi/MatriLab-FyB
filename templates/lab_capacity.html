@@ -1,0 +1,9 @@
+<details open><summary>Confirmar aforo del ambiente</summary>
+<p>Confirma la capacidad real de cada laboratorio y aula antes de publicar. Se requieren al menos 15 plazas. La confirmación se reutiliza en sus horarios; las clases virtuales están exentas.</p>
+<form method="post" action="{{ url_for('lab_capacity') }}" class="stack">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Laboratorio<input name="lab" value="{{ request.args.get('lab','') }}" required></label>
+<label>Aula<input name="room" value="{{ request.args.get('room','') }}" required></label>
+<label>Aforo<input type="number" min="1" name="capacity" required></label>
+<button>Confirmar aforo</button>
+</form></details>

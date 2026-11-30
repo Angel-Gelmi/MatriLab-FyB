@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','student')));
+    CREATE TABLE IF NOT EXISTS student_profiles(user_id INTEGER PRIMARY KEY REFERENCES users(id), surnames TEXT NOT NULL, names TEXT NOT NULL, phone TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS auth_versions(user_id INTEGER PRIMARY KEY REFERENCES users(id), version INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS password_reset_audit(id INTEGER PRIMARY KEY, admin_id INTEGER NOT NULL REFERENCES users(id), student_id INTEGER NOT NULL REFERENCES users(id), checked_at TEXT NOT NULL, method TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1), period TEXT NOT NULL, enroll_start TEXT, enroll_end TEXT, change_start TEXT, change_end TEXT);
+    INSERT OR IGNORE INTO settings(id,period) VALUES(1,'2026-I');
+    CREATE TABLE IF NOT EXISTS options(id INTEGER PRIMARY KEY, period TEXT NOT NULL, code TEXT NOT NULL, course TEXT NOT NULL, series INTEGER NOT NULL, group_name TEXT NOT NULL, teacher TEXT NOT NULL, lab TEXT NOT NULL, room TEXT NOT NULL, day INTEGER NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, mode TEXT NOT NULL, capacity INTEGER NOT NULL, published INTEGER NOT NULL DEFAULT 0, origin TEXT, raw TEXT);
+    CREATE TABLE IF NOT EXISTS option_blocks(id INTEGER PRIMARY KEY, option_id INTEGER NOT NULL REFERENCES options(id), day INTEGER NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, teacher TEXT NOT NULL, lab TEXT NOT NULL, room TEXT NOT NULL, mode TEXT NOT NULL, origin TEXT, raw TEXT);
+    CREATE TABLE IF NOT EXISTS published_offers(period TEXT PRIMARY KEY, published_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS duplicate_reviews(first_id INTEGER NOT NULL REFERENCES options(id) ON DELETE CASCADE, second_id INTEGER NOT NULL REFERENCES options(id) ON DELETE CASCADE, fingerprint TEXT NOT NULL, admin_id INTEGER NOT NULL REFERENCES users(id), reviewed_at TEXT NOT NULL, PRIMARY KEY(first_id,second_id));
+    CREATE TABLE IF NOT EXISTS carts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), period TEXT NOT NULL, expires TEXT NOT NULL, status TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS selections(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), option_id INTEGER NOT NULL REFERENCES options(id), cart_id INTEGER REFERENCES carts(id), status TEXT NOT NULL, created TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS selections_option ON selections(option_id,status);
+    CREATE TABLE IF NOT EXISTS login_attempts(code TEXT NOT NULL, address TEXT NOT NULL, attempted_at TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS login_attempts_time ON login_attempts(attempted_at);
